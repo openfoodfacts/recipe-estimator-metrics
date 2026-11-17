@@ -21,7 +21,8 @@ import math
 from specified_percent_check import problem_type
 from label_basis import get_problems, get_specified_values
 from category_groups import get_category_groups
-from specified_quantities import get_specified_quantities, get_ingredient_by_path
+from specified_quantities import get_specified_quantities, get_ingredient_by_path, walk_with_paths
+from kept_percents import read_run_config, select_kept_paths
 
 round_to_n = lambda x, n: x if x == 0 else round(x, -int(math.floor(math.log10(abs(x)))) + (n - 1))
 
@@ -221,13 +222,25 @@ def compare_specified_quantities(input_product, resulting_product):
 label_bases = ["recipe_share", "per_100g", "ambiguous"]
 
 
-def compare_label_basis(input_product, resulting_product, test_set_config):
+def remove_kept_percents(input_product, kept_paths):
+    # Return a copy of the input product without the specified percents that were given to the model:
+    # they are not ground truth to evaluate the model (see kept_percents.py)
+    scoring_product = json.loads(json.dumps(input_product))
+    for path, ingredient in walk_with_paths(scoring_product.get("ingredients")):
+        if path in kept_paths:
+            ingredient.pop("percent", None)
+    return scoring_product
+
+
+def compare_label_basis(input_product, resulting_product, test_set_config, kept_paths=frozenset()):
     # Compare each specified percent to the estimate that corresponds to the basis of the label (see label_basis.py):
     # - recipe_share: share of the ingredient in the recipe, computed from the percent_estimate of the model
     #   rescaled so that top level ingredients sum to 100% (some models return percents that sum to more than 100%)
     # - per_100g: quantity used for 100 g of finished product: quantity_estimate (or percent_estimate if the model
     #   does not estimate quantities)
     # - ambiguous: both differences are computed
+    # Specified percents that were given to the model (kept_paths) are not evaluated as estimates:
+    # instead we check that the model kept them (compared to the same estimates as above, recipe share for ambiguous ones).
     # Must be called after compare_input_product_to_resulting_product, which adds missing estimates to parent ingredients.
     top_level_sum = sum(ingredient.get("percent_estimate", 0) for ingredient in resulting_product["ingredients"])
     recipe_share_factor = 100 / top_level_sum if top_level_sum > 0 else 1
@@ -235,8 +248,24 @@ def compare_label_basis(input_product, resulting_product, test_set_config):
     metrics = {basis: {"number_of_values": 0, "total_difference": 0} for basis in label_bases}
     metrics["ambiguous"]["total_difference_as_per_100g"] = 0
     metrics["unknown_relative"] = {"number_of_values": 0}
+    kept_metrics = {"number_of_values": 0, "total_difference": 0, "number_more_than_1_point": 0}
     for value in get_specified_values(input_product, test_set_config):
         basis = value["basis"]
+        if value["path"] in kept_paths:
+            resulting_ingredient = get_ingredient_by_path(resulting_product["ingredients"], value["path"])
+            if resulting_ingredient is None or value["value"] is None:
+                continue
+            percent_estimate = resulting_ingredient.get("percent_estimate", 0)
+            if basis == "per_100g":
+                estimate = resulting_ingredient.get("quantity_estimate", percent_estimate)
+            else:
+                estimate = percent_estimate * recipe_share_factor
+            difference = abs(estimate - value["value"])
+            kept_metrics["number_of_values"] += 1
+            kept_metrics["total_difference"] += difference
+            if difference > 1:
+                kept_metrics["number_more_than_1_point"] += 1
+            continue
         if basis == "unknown_relative":
             metrics[basis]["number_of_values"] += 1
             continue
@@ -259,6 +288,9 @@ def compare_label_basis(input_product, resulting_product, test_set_config):
             if key.startswith("total_"):
                 basis_metrics[key] = round_to_n(basis_metrics[key], 3)
     resulting_product["ingredients_metrics"]["label_basis"] = metrics
+    if kept_paths:
+        kept_metrics["total_difference"] = round_to_n(kept_metrics["total_difference"], 3)
+        resulting_product["ingredients_metrics"]["kept_percents"] = kept_metrics
 
 
 def compute_metrics_for_test_set(results_path, test_set_name):
@@ -303,6 +335,12 @@ def compute_metrics_for_test_set(results_path, test_set_name):
 
     # Store the details of the metrics at the product + ingredient level, and at the product level
     result_set_path = results_path + "/" + test_set_name
+
+    # Optional configuration of the run (written by the run_model scripts): fraction of specified percents given to the model
+    run_config = read_run_config(result_set_path)
+    keep_percents_fraction = run_config.get("keep_percents_fraction", 0)
+    keep_percents_seed = run_config.get("keep_percents_seed", 0)
+    kept_stats = {"number_of_values": 0, "total_difference": 0, "number_more_than_1_point": 0}
     with open(result_set_path + "/products_stats.csv", "w", newline="") as products_csv, \
          open(result_set_path + "/products_ingredients_stats.csv", "w", newline="") as products_ingredients_csv:
         products_csv_writer = csv.writer(products_csv)
@@ -348,11 +386,17 @@ def compute_metrics_for_test_set(results_path, test_set_name):
                 print("Skipping product with inconsistent specified percents: " + result_path + ": " + "; ".join(problems))
                 continue
 
+            # Specified percents given to the model are not ground truth (see kept_percents.py)
+            kept_paths = select_kept_paths(input_product, keep_percents_fraction, keep_percents_seed)
+            scoring_product = remove_kept_percents(input_product, kept_paths) if kept_paths else input_product
+
             # Compute accuracy metrics comparing the estimated "percent_estimate" field in the resulting product
             # to the "percent" field in the input product
-            compare_input_product_to_resulting_product(input_product, resulting_product, ingredients_stats, products_ingredients_csv_writer, test_name)
+            compare_input_product_to_resulting_product(scoring_product, resulting_product, ingredients_stats, products_ingredients_csv_writer, test_name)
             compare_specified_quantities(input_product, resulting_product)
-            compare_label_basis(input_product, resulting_product, test_set_config)
+            compare_label_basis(input_product, resulting_product, test_set_config, kept_paths)
+            for key, value in resulting_product["ingredients_metrics"].get("kept_percents", {}).items():
+                kept_stats[key] += value
 
             # Remove fields that change between runs
             if "recipe_estimator" in resulting_product:
@@ -540,6 +584,15 @@ def compute_metrics_for_test_set(results_path, test_set_name):
             # Main metric: average difference for specified percents that are recipe shares (see label_basis.py)
             "average_recipe_share_difference": label_basis_summary["recipe_share"]["average_difference"],
             "label_basis": label_basis_summary,
+            # Specified percents given to the model as input (see kept_percents.py): how well they are kept
+            "kept_percents": {
+                "fraction": keep_percents_fraction,
+                "seed": keep_percents_seed,
+                "given_to_model": run_config.get("keep_percents_given_to_model", True) if keep_percents_fraction else False,
+                "number_of_values": kept_stats["number_of_values"],
+                "average_difference": average(kept_stats["total_difference"], kept_stats["number_of_values"]),
+                "share_more_than_1_point": average(100 * kept_stats["number_more_than_1_point"], kept_stats["number_of_values"]),
+            },
             "number_of_products_with_specified_quantities": test_set_number_of_products_with_specified_quantities,
             "number_of_specified_quantities": test_set_number_of_specified_quantities,
             "number_of_unmatched_specified_quantities": test_set_number_of_unmatched_specified_quantities,
@@ -585,6 +638,10 @@ def compute_metrics_for_test_set(results_path, test_set_name):
         print("Percent estimate with ciqual or ciqual_proxy_food_code: " + str(percent_estimate_with_ciqual_or_ciqual_proxy_food_code))
         print("Average recipe share difference (main metric, " + str(label_basis_summary["recipe_share"]["number_of_products"]) + " products): " + str(label_basis_summary["recipe_share"]["average_difference"]))
         print("Per 100 g of finished product (" + str(label_basis_summary["per_100g"]["number_of_products"]) + " products): " + str(label_basis_summary["per_100g"]["average_difference"]))
+        if keep_percents_fraction:
+            print("Kept specified percents (" + str(kept_stats["number_of_values"]) + " values given to the model): average difference "
+                  + str(average(kept_stats["total_difference"], kept_stats["number_of_values"])) + ", more than 1 point: "
+                  + str(average(100 * kept_stats["number_more_than_1_point"], kept_stats["number_of_values"])) + "%")
         print("Ambiguous, products that lose moisture (" + str(label_basis_summary["ambiguous"]["number_of_products"]) + " products): " + str(label_basis_summary["ambiguous"]["average_difference"]) + " as recipe share, "
               + str(label_basis_summary["ambiguous"]["average_difference_as_per_100g"]) + " as per 100 g")
         print("Category groups (number of products, average difference, average difference per specified ingredient):")

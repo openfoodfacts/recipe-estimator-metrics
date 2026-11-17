@@ -274,6 +274,25 @@ This script runs a specific model on a specific test set, and estimates the ingr
 
 ```
 
+### Give some of the specified percents to the model
+
+By default all specified percents are hidden from the model. In production, models get the specified percents of some ingredients:
+they need to keep them in their estimates, and they can use them to better estimate the other ingredients.
+
+With `--keep-percents=FRACTION` (e.g. 0.5), the run scripts give that fraction of the specified percents of each product to the model
+(a deterministic selection based on the product code, the position of the ingredient, and `--keep-percents-seed=N`, 0 by default).
+At least one specified percent per product stays hidden. The selection is saved in `run_config.json` in the results directory of the test set, and compute_metrics.py then:
+- evaluates only the hidden specified percents with the usual metrics
+- reports in `kept_percents` of results_summary.json how well the model kept the given percents (average difference, and share of percents more than 1 point off), comparing them to the recipe share estimate (or to quantity_estimate for percents that are quantities for 100 g of product)
+
+```bash
+./scripts/run_model_on_input_test_sets_parallel.py recipe_estimator_localhost_cvxpy cvxpy_keep50 fr-2026-specified --keep-percents=0.5
+```
+
+To know if the given percents help the model estimate the other ingredients, compare with a run where all percents were hidden,
+evaluated on the same hidden percents: copy the results of that run, add a `run_config.json` with
+`{"keep_percents_fraction": 0.5, "keep_percents_seed": 0, "keep_percents_given_to_model": false}`, and recompute the metrics.
+
 ## Compute metrics for a test set
 
 To compare estimated percent values to specified percent values:
