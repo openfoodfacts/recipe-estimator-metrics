@@ -1,0 +1,176 @@
+{
+  "_provenance": {
+    "description": "Golden parity vectors captured from the EOS IngredientAmountEstimatorGapFillingWorker test suite. These are the committed reference numbers the standalone lci-ingredient-amounts port MUST reproduce. They are DATA, not magic numbers in code.",
+    "eos_repo": "eos-rete-reactive",
+    "eos_branch": "feature/gfm-sdk-design",
+    "eos_source": "core/core/tests/test_ingredient_amount_estimator_gfm.py",
+    "eos_optimiser": "core/gap_filling_modules/ingredicalc/optimiser.py::run",
+    "captured_by": "lci-ingredient-amounts tests/test_parity_eos.py",
+    "tolerance_convention": "EOS GFM-SDK: rtol=0.005, atol=1e-9 floor, EXACT on identifiers/enums. Optimiser amount vectors use the original EOS assert_allclose rtol=1e-5.",
+    "fresh_constants": {
+      "FRESH_CARROT_UPSCALE_RATIO": "EOS test line 43",
+      "FRESH_POTATO_UPSCALE_RATIO": "EOS test line 44"
+    }
+  },
+
+  "optimiser_amount_vectors": [
+    {
+      "id": "library_60_40",
+      "eos_test": "test_ingredient_estimator_library (lines 62-231)",
+      "rtol": 1e-5,
+      "doc": "Ingredient 0 is water-heavy (energy_kcal 0.1, fat 0), ingredient 1 is pure fat (fat 100). Declared energy 0, fat 40. EOS name-collision rule makes energy_kcal=0 win over energy_kjoule=120, so fat is the only effective nutrient: x1*0 + x2*100 = 40 with x1+x2=1 => x2=0.4, x1=0.6.",
+      "declared_nutrients": {"energy": 0.0, "fat": 40.0},
+      "ingredients": [
+        {"name": "ing0", "nutrients": {"energy": 0.1, "fat": 0.0}},
+        {"name": "ing1", "nutrients": {"energy": 0.0, "fat": 100.0}}
+      ],
+      "expected_amounts": {"ing0": 60.0, "ing1": 40.0}
+    },
+    {
+      "id": "terms_50_50",
+      "eos_test": "test_ingredient_estimator_with_terms (lines 278-291)",
+      "rtol": 1e-5,
+      "doc": "A 50/50 blend of two ingredients is recovered as 50/50.",
+      "profiles": {
+        "A": {"energy": 200.0, "fat": 10.0, "protein": 15.0, "carbohydrates": 25.0},
+        "B": {"energy": 100.0, "fat": 5.0, "protein": 8.0, "carbohydrates": 12.0}
+      },
+      "blend": {"A": 0.5, "B": 0.5},
+      "expected_amounts": {"A": 50.0, "B": 50.0}
+    },
+    {
+      "id": "terms_80_20",
+      "eos_test": "test_ingredient_estimator_with_terms (lines 293-304)",
+      "rtol": 1e-5,
+      "doc": "An 80/20 blend is recovered as 80/20.",
+      "profiles": {
+        "A": {"energy": 200.0, "fat": 10.0, "protein": 15.0, "carbohydrates": 25.0},
+        "B": {"energy": 100.0, "fat": 5.0, "protein": 8.0, "carbohydrates": 12.0}
+      },
+      "blend": {"A": 0.8, "B": 0.2},
+      "expected_amounts": {"A": 80.0, "B": 20.0}
+    },
+    {
+      "id": "single_ingredient_100",
+      "eos_test": "single-ingredient invariant (EOS GFM always emits 100% for one ingredient)",
+      "rtol": 1e-5,
+      "doc": "A one-ingredient recipe must place 100 g of that ingredient per 100 g.",
+      "profiles": {
+        "A": {"energy": 200.0, "fat": 10.0, "protein": 15.0, "carbohydrates": 25.0}
+      },
+      "blend": {"A": 1.0},
+      "expected_amounts": {"A": 100.0}
+    }
+  ],
+
+  "constraint_vectors": {
+    "min_percentage": {
+      "eos_test": "test_ingredient_estimator_with_min_percentage_constraint (lines 1439-1522)",
+      "doc": "Unconstrained optimum is A=70. With A>=80% the optimum moves to A=80, A+B=100.",
+      "profiles": {
+        "A": {"energy": 200.0, "fat": 10.0, "protein": 15.0, "carbohydrates": 25.0},
+        "B": {"energy": 100.0, "fat": 5.0, "protein": 8.0, "carbohydrates": 12.0}
+      },
+      "target": {"energy": 170.0, "fat": 8.5, "protein": 12.9, "carbohydrates": 21.1},
+      "min_pct": {"A": 0.80},
+      "expected_unconstrained": {"A": 70.0},
+      "expected_constrained": {"A": 80.0}
+    },
+    "max_percentage": {
+      "eos_test": "test_ingredient_estimator_with_max_percentage_constraint (lines 1526-1610)",
+      "doc": "Unconstrained optimum is B=30. With B<=20% the optimum moves to B=20, A+B=100.",
+      "profiles": {
+        "A": {"energy": 200.0, "fat": 10.0, "protein": 15.0, "carbohydrates": 25.0},
+        "B": {"energy": 100.0, "fat": 5.0, "protein": 8.0, "carbohydrates": 12.0}
+      },
+      "target": {"energy": 170.0, "fat": 8.5, "protein": 12.9, "carbohydrates": 21.1},
+      "max_pct": {"B": 0.20},
+      "expected_unconstrained": {"B": 30.0},
+      "expected_constrained": {"B": 20.0}
+    }
+  },
+
+  "subdivision_upscale_vectors": [
+    {
+      "id": "carrot_fresh",
+      "eos_constant": "FRESH_CARROT_UPSCALE_RATIO",
+      "eos_test_line": 43,
+      "doc": "Fresh-tagged carrot, max_evaporation=0.05 (the +5% dried headroom). This is the named EOS regression constant.",
+      "profile": {"energy": 37.762, "fat": 0.3, "saturated_fat": 0.0, "carbohydrates": 6.6, "water": 89.2, "sucrose": 6.4, "fibers": 2.6, "protein": 0.8, "sodium": 0.028, "chlorine": 0.059},
+      "max_evaporation": 0.05,
+      "expected_upscale": 1.0466820180029306
+    },
+    {
+      "id": "carrot_dried",
+      "eos_test": "subdivision dried column (max_evaporation=0.90)",
+      "doc": "Carrot dried at the 0.90 default evaporation.",
+      "profile": {"energy": 37.762, "fat": 0.3, "saturated_fat": 0.0, "carbohydrates": 6.6, "water": 89.2, "sucrose": 6.4, "fibers": 2.6, "protein": 0.8, "sodium": 0.028, "chlorine": 0.059},
+      "max_evaporation": 0.90,
+      "expected_upscale": 5.070993914807302
+    },
+    {
+      "id": "potato_fresh",
+      "eos_constant": "FRESH_POTATO_UPSCALE_RATIO",
+      "eos_test_line": 44,
+      "doc": "Fresh-tagged potato, max_evaporation=0.05. This is the named EOS regression constant.",
+      "profile": {"energy": 76.48, "fat": 0.1, "saturated_fat": 0.0, "carbohydrates": 15.6, "water": 78.7, "sucrose": 0.7, "fibers": 2.1, "protein": 2.0, "sodium": 0.003, "chlorine": 0.050},
+      "max_evaporation": 0.05,
+      "expected_upscale": 1.0409618487482435
+    },
+    {
+      "id": "potato_dried",
+      "eos_test": "subdivision dried column (max_evaporation=0.90)",
+      "doc": "Potato dried at the 0.90 default evaporation.",
+      "profile": {"energy": 76.48, "fat": 0.1, "saturated_fat": 0.0, "carbohydrates": 15.6, "water": 78.7, "sucrose": 0.7, "fibers": 2.1, "protein": 2.0, "sodium": 0.003, "chlorine": 0.050},
+      "max_evaporation": 0.90,
+      "expected_upscale": 3.4281796366129583
+    },
+    {
+      "id": "onion_fresh",
+      "eos_test": "subdivision fresh column (max_evaporation=0.05)",
+      "doc": "Onion fresh at the +5% headroom.",
+      "profile": {"energy": 38.957, "fat": 0.2, "saturated_fat": 0.0, "carbohydrates": 7.0, "water": 89.0, "sucrose": 7.0, "fibers": 1.8, "protein": 1.3, "sodium": 0.0038, "chlorine": 0.019},
+      "max_evaporation": 0.05,
+      "expected_upscale": 1.0465724751439038
+    },
+    {
+      "id": "onion_dried",
+      "eos_test": "subdivision dried column literal (EOS test lines 1314/1342: 1.025125628140706 is the FRESH-onion declaration; dried at 0.90)",
+      "doc": "Onion dried at the 0.90 default evaporation.",
+      "profile": {"energy": 38.957, "fat": 0.2, "saturated_fat": 0.0, "carbohydrates": 7.0, "water": 89.0, "sucrose": 7.0, "fibers": 1.8, "protein": 1.3, "sodium": 0.0038, "chlorine": 0.019},
+      "max_evaporation": 0.90,
+      "expected_upscale": 5.025125628140706
+    },
+    {
+      "id": "tomato_fresh",
+      "eos_test": "subdivision fresh column literal (EOS test lines 1318/1346)",
+      "doc": "Tomato fresh at the +5% headroom; this exact literal appears in the EOS subdivision declaration.",
+      "profile": {"energy": 21.271, "fat": 0.3, "saturated_fat": 0.0, "carbohydrates": 3.2, "water": 93.8, "sucrose": 3.2, "fibers": 1.2, "protein": 0.8, "sodium": 0.0016, "chlorine": 0.030},
+      "max_evaporation": 0.05,
+      "expected_upscale": 1.0492078480747036
+    },
+    {
+      "id": "tomato_dried",
+      "eos_test": "subdivision dried column (max_evaporation=0.90)",
+      "doc": "Tomato dried at the 0.90 default evaporation.",
+      "profile": {"energy": 21.271, "fat": 0.3, "saturated_fat": 0.0, "carbohydrates": 3.2, "water": 93.8, "sucrose": 3.2, "fibers": 1.2, "protein": 0.8, "sodium": 0.0016, "chlorine": 0.030},
+      "max_evaporation": 0.90,
+      "expected_upscale": 6.418485237483955
+    }
+  ],
+
+  "subdivision_split_vectors": [
+    {
+      "id": "one_fresh_carrot_66_6__33_4",
+      "eos_test": "test_ingredient_estimator_with_one_fresh_ingredient (lines 631-655)",
+      "doc": "A single fresh carrot whose declared profile is a 66.6% fresh + 33.4% dried (0.05 headroom) self-blend. EOS expects the optimiser to split it 66.6 fresh / 33.4 dried, total 100, with the carried upscale == FRESH_CARROT_UPSCALE_RATIO.",
+      "profile": {"energy": 37.762, "fat": 0.3, "saturated_fat": 0.0, "carbohydrates": 6.6, "water": 89.2, "sucrose": 6.4, "fibers": 2.6, "protein": 0.8, "sodium": 0.028, "chlorine": 0.059},
+      "fresh_ratio": 0.666,
+      "dried_ratio": 0.334,
+      "expected_total": 100.0,
+      "expected_fresh": 66.6,
+      "expected_dried": 33.4,
+      "expected_upscale": 1.0466820180029306
+    }
+  ]
+}
