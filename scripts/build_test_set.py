@@ -18,7 +18,8 @@ Products are spread across categories: within each category, the most scanned pr
 and we take at most --per-category-max products per category.
 
 The script also writes a README.md with the parameters and statistics on the test set,
-and a test_set_config.conf file read by compute_metrics.py.
+a test_set_config.conf file read by compute_metrics.py, and a test_set_manifest.conf file with the version,
+content hash, source export and Product Opener commit of the test set (see provenance.py).
 
 Examples:
 
@@ -41,6 +42,7 @@ import sys
 import requests
 
 from category_groups import get_category_groups
+from provenance import build_manifest, estimator_info, export_date, git_info, read_manifest, write_manifest
 from clean_input_test_sets import filter_fields
 from specified_percent_check import check_specified_percents, problem_type
 from specified_quantities import get_specified_quantities
@@ -361,6 +363,8 @@ def main():
     if args.dry_run:
         return
 
+    # Keep the versions of the test set we replace in the history of the new manifest
+    previous_manifest = read_manifest(test_set_path) if os.path.exists(test_set_path) else None
     if os.path.exists(test_set_path):
         if not args.overwrite:
             print(f"Error: {test_set_path} already exists, use --overwrite to replace it")
@@ -410,6 +414,15 @@ def main():
         json.dump({"allow_sum_over_100": options["allow_sum_over_100"]}, f, indent=4)
     command = " ".join(["./scripts/build_test_set.py"] + sys.argv[1:])
     write_readme(test_set_path, test_set_name, options, command, args.candidates, stats, products)
+    # Version, content hash, source and build parameters of the test set (see provenance.py)
+    manifest = build_manifest(test_set_path, test_set_name, options["description"],
+        source={"type": "off-jsonl-export", "candidates_file": os.path.basename(args.candidates), "export_date": export_date(args.candidates)},
+        build={"command": command, "preset": args.preset, "options": options, "exclude_test_sets": args.exclude_test_sets,
+               "product_opener": None if args.no_parse else {"url": args.product_opener_url, **estimator_info("openfoodfacts-server")},
+               "metrics_repo": git_info(".")},
+        previous=previous_manifest)
+    write_manifest(test_set_path, manifest)
+    print(f"Test set version {manifest['version']}, content hash {manifest['content_hash']}")
     print(json.dumps(stats, indent=2))
     print(f"Saved {len(products)} products in {test_set_path}")
 
