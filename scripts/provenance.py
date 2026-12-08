@@ -269,9 +269,13 @@ def readme_info(test_set_path):
     if match:
         info["date"] = match.group(1).replace("/", "-")
         info["candidates_file"] = match.group(2)
-    match = re.search(r"^(\./scripts/\S+\.py .*)$", text, re.MULTILINE)
+    # Command, with its continuation lines
+    match = re.search(r"^(\./scripts/\S+\.py (?:.*\\\n)*.*)$", text, re.MULTILINE)
     if match:
-        info["command"] = match.group(1).strip()
+        info["command"] = re.sub(r"\s*\\\n\s*", " ", match.group(1)).strip()
+    match = re.search(r"https?://[^\s)>`]+", text)
+    if match:
+        info["url"] = match.group(0).rstrip(".,'\"")
     match = re.match(r"# [^\n]+\n\n([^\n#][^\n]*)\n", text)
     if match:
         info["description"] = match.group(1).strip()
@@ -296,6 +300,8 @@ def backfill_manifest(test_set_path, test_set_name):
     elif "add_products_from_search_query_to_test_set" in command:
         url = re.search(r"'([^']+)'", command)
         source = {"type": "off-search-query", "url": url.group(1) if url else None, "query_date": readme.get("date")}
+    if not source and readme.get("url"):
+        source = {"type": "see README.md", "url": readme["url"]}
     build = {"command": command or None, "preset": preset.group(1) if preset else None, "options": readme.get("options"),
              "date": readme.get("date"),
              "product_opener": {"commit": None, "note": "not recorded at build time"}}
