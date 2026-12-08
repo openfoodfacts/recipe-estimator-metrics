@@ -70,7 +70,7 @@ Options:
 
 **Recommendation:** publish the 10 directories as `.tar.zst` assets of a GitHub release (e.g. `results-2026-05`), with a note that they predate run metadata,
 then remove `test-sets/results/` from the index in a separate PR, with a warning in the PR description to back up local results before pulling.
-Do not rewrite the history. This is not done in this branch: it needs a decision (see open questions).
+Do not rewrite the history. The results are removed from the index in a separate PR (`claude/untrack-results`).
 
 ```bash
 # archives (one per results directory, from a checkout of main)
@@ -212,7 +212,7 @@ the summary warns if the hashes differ.
 
 ## Open questions
 
-- Tracked results: publish the archives as release assets and untrack `test-sets/results/` (recommended), keep them, or keep some?
+- Tracked results: removed from the index in a separate PR. Publishing them as release assets is optional (they stay in the git history).
   Untracking deletes them from other checkouts on pull.
 - Recipe Estimator API version: the API does not return its version. Returning `recipe_estimator.version` (release and git commit) in the response
   would record the version of the running code instead of the local checkout (change in the recipe-estimator repository; this repository already reads it).
