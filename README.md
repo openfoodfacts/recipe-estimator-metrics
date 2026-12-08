@@ -10,7 +10,7 @@ The test-sets/input directory contains test sets with products that have some or
 
 To evaluate a model accuracy, we remove some or all specified percent values, run the model to estimate the missing percent values, and then compare the estimated percent values with the specified percent values.
 
-The test-sets/results directory contains the results of some models and some test sets.
+Results of the models are written in the test-sets/results directory, which is not committed (see [docs/test-set-versioning.md](docs/test-set-versioning.md)).
 
 # Metrics
 
@@ -258,6 +258,21 @@ The script needs a local Product Opener to re-parse the ingredients, so that the
 Products with incomplete nutrition facts and products with inconsistent specified percents are excluded,
 and products are spread across categories (the most scanned products of each category first).
 A README.md with the selection criteria and statistics is generated in the test set directory.
+
+## Versions of test sets and runs
+
+Each test set has a `test_set_manifest.conf` (JSON) with its version, a content hash of its products, its source (Open Food Facts export),
+the build command and options, and the Product Opener commit used to parse the ingredients. build_test_set.py writes it,
+and the scripts that change test sets (parse, clean etc.) create a new version when the content changes.
+Each run writes a `run.json` next to the results of each test set, with the test set version and hash it ran on,
+the model wrapper, the estimator commit and the dates. Summaries show them and warn when compared runs used different test set versions.
+Results are not committed: summaries and the commands to reproduce them are. See [docs/test-set-versioning.md](docs/test-set-versioning.md).
+
+```bash
+./scripts/provenance.py check                        # test sets that changed since their manifest
+./scripts/provenance.py refresh my-test-set --reason "fixed ingredients by hand"
+./scripts/provenance.py show cvxpy_20261208,glop_20261208 fr-2026-specified,en-2026-specified
+```
 
 ## Clean a test set
 

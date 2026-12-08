@@ -25,6 +25,7 @@ import subprocess
 import importlib
 
 import time
+from provenance import write_run_metadata
 
 import concurrent.futures
 
@@ -174,6 +175,8 @@ for test_set_name in test_sets:
         count += 1
         print(f"\n -- Test set {test_set_name} completed {count} products in {elapsed_time:.2f} seconds. -- \n")
 
+    # Test set version, model and estimator versions, dates of the run (see provenance.py)
+    write_run_metadata(results_path, test_set_name, model, start_time)
     compute_metrics_for_test_set(results_path, test_set_name)
 
     elapsed_time = time.time() - start_time

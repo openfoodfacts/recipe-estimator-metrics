@@ -1,0 +1,105 @@
+{
+    "code": "efsa-rpc-A02MP-8f7d5f-flavoured-milks",
+    "lang": "en",
+    "lc": "en",
+    "product_name": "Flavoured milks (INGRED.Strawberries and similar-$INGRED.Vanilla and similar-$QUAL.Full fat)",
+    "categories_tags": [
+        "en:dairies"
+    ],
+    "ingredients_text": "whole milk, sugar, dried strawberry, vanilla",
+    "ingredients": [
+        {
+            "id": "en:whole-milk",
+            "text": "whole milk",
+            "percent": 90.0,
+            "efsa_component": "A02LY Cow milk, whole",
+            "mapping": "ciqual:19023",
+            "ciqual_food_code_used": "19023"
+        },
+        {
+            "id": "en:sugar",
+            "text": "sugar",
+            "percent": 9.94,
+            "efsa_component": "A032J White sugar",
+            "mapping": "curated",
+            "ciqual_food_code_used": "31016"
+        },
+        {
+            "id": "en:dried-strawberry",
+            "text": "dried strawberry",
+            "percent": 0.03,
+            "efsa_component": "A01MA Dried fruit",
+            "mapping": "unknown",
+            "nutrient_profile_from": "en:dried-fruit",
+            "no_ciqual_profile": true
+        },
+        {
+            "id": "en:vanilla",
+            "text": "vanilla",
+            "percent": 0.03,
+            "efsa_component": "A0CGV Vanilla and similar-",
+            "mapping": "name",
+            "no_ciqual_profile": true
+        }
+    ],
+    "nutriments": {
+        "energy": 424,
+        "energy_100g": 424,
+        "energy_unit": "kJ",
+        "fat": 3.2,
+        "fat_100g": 3.2,
+        "fat_unit": "g",
+        "saturated-fat": 1.8,
+        "saturated-fat_100g": 1.8,
+        "saturated-fat_unit": "g",
+        "carbohydrates": 14.6,
+        "carbohydrates_100g": 14.6,
+        "carbohydrates_unit": "g",
+        "sugars": 15.0,
+        "sugars_100g": 15.0,
+        "sugars_unit": "g",
+        "fiber": 0.0,
+        "fiber_100g": 0.0,
+        "fiber_unit": "g",
+        "proteins": 2.8,
+        "proteins_100g": 2.8,
+        "proteins_unit": "g",
+        "salt": 0.08,
+        "salt_100g": 0.08,
+        "salt_unit": "g"
+    },
+    "efsa_rpc": {
+        "foodex2_code": "A02MP",
+        "foodex2_facets": "F04.A01DZ$F04.A0CGV$F10.A077A",
+        "food_group": "Milk, whey and cream",
+        "source": "Commercial product|Assumption",
+        "reference": "Mintel GNPD, Strawberry Flavoured Milkshake (ID = 9807884)",
+        "nutrients_source": "computed from the recipe with CIQUAL profiles (no water loss)",
+        "nutrients_from_recipe": {
+            "energy": 412,
+            "fat": 3.2,
+            "saturated-fat": 1.9,
+            "carbohydrates": 14.2,
+            "sugars": 14.1,
+            "fiber": 0.0,
+            "proteins": 3.1,
+            "salt": 0.08
+        },
+        "ciqual_composite_food_code": "19122",
+        "ciqual_composite_food_name": "Chocolate flavoured milk, with sugar, partially skimmed, fortified with vitamins and chemicals elements",
+        "nutrients_from_ciqual_composite": {
+            "energy": 270,
+            "fat": 1.0,
+            "saturated-fat": 0.7,
+            "carbohydrates": 10.8,
+            "sugars": 9.4,
+            "fiber": 1.0,
+            "proteins": 2.8,
+            "salt": 0.1
+        },
+        "nutrient_noise": {
+            "uniform": 0.1,
+            "seed": 42
+        }
+    }
+}
