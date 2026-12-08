@@ -6,10 +6,32 @@ kept, except prepared foods, recipes with fewer than 3 components, and recipes w
 
 See docs/reference-recipes-evaluation.md for the evaluation of this source.
 
+## Where the recipes come from, and why there are no label nutrients
+
+- **How EFSA built the recipes:** Annex A (technical documentation) of RPC model 2, §2.4.2, describes this.
+  - Commercial-product recipes are mostly built from package labels in the Mintel Global New Products Database (GNPD).
+  - EFSA reads the ingredient order and the declared percents (QUID), then estimates the other shares.
+  - The nutrient profile computed from the recipe with composition tables must match the label nutrients within about 5 %.
+- **What Annex B contains:** Table B.5.1 has only these columns:
+  - FoodEx2 base term, food name and facets;
+  - component base term, name and facets;
+  - termType, ACTION and Add_ingredient;
+  - Percentage, Probability and Probabilitygroup;
+  - Source(s), Reference(s) and two reference links.
+
+  It has no nutrient column, and nothing records which shares were declared on the label.
+- **What the references point to:** of the commercial recipes (Source(s) includes "Commercial product"), 2,737 cite Mintel GNPD
+  in Reference(s), for example `Mintel GNPD, Maria Biscuits (ID = 10656888)`. About 30 cite retailer or manufacturer websites.
+- **Why the label nutrients are missing:** GNPD is a subscription database. Its labels and nutrition facts are not redistributable, so
+  EFSA publishes only the recipes and the GNPD product names and IDs. The IDs are not EANs, so the products can't be matched to
+  Open Food Facts products to get real nutrition facts.
+
+See docs/reference-recipes-evaluation.md, sections "How the recipes were derived" and "The nutrition facts problem", for more details.
+
 ## What this test set measures
 
-EFSA publishes the recipes but not the label nutrients: they come from Mintel GNPD, which is proprietary. The nutrients here are
-computed from each recipe with the CIQUAL 2025 profiles that the recipe estimator uses ("oracle" nutrients). This is circular:
+The nutrients here are computed from each recipe with the CIQUAL 2025 profiles that the recipe estimator uses ("oracle"
+nutrients). This is circular:
 - With these exact nutrients, the test set measures how well the recipe can be identified from its nutrients, i.e. the solver's
   own error. It is not an accuracy benchmark on real labels.
 - It favors pure nutrient fitting over prior knowledge. Read it as a diagnostic next to the real-label test sets.
