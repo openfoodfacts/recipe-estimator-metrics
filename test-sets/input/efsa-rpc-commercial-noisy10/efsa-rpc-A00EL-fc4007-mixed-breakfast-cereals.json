@@ -1,0 +1,161 @@
+{
+    "code": "efsa-rpc-A00EL-fc4007-mixed-breakfast-cereals",
+    "lang": "en",
+    "lc": "en",
+    "product_name": "Mixed breakfast cereals (INGRED.Dried vine fruits (raisins etc.)$INGRED.Dried bananas$INGRED.Milk chocolate)",
+    "categories_tags": [
+        "en:breakfast-cereals"
+    ],
+    "ingredients_text": "wheat flakes, oat flakes, milk chocolate (sugar, cocoa butter, milk, cocoa paste, whey powder), wholemeal barley, raisin, dried bananas, coconut",
+    "ingredients": [
+        {
+            "id": "en:wheat-flakes",
+            "text": "wheat flakes",
+            "percent": 39.0,
+            "efsa_component": "A00EB Wheat rolled grains",
+            "mapping": "curated",
+            "ciqual_food_code_used": "9410"
+        },
+        {
+            "id": "en:oat-flakes",
+            "text": "oat flakes",
+            "percent": 25.0,
+            "efsa_component": "A00DL Oat rolled grains, wholemeal",
+            "mapping": "curated",
+            "ciqual_food_code_used": "32140"
+        },
+        {
+            "id": "en:milk-chocolate",
+            "text": "milk chocolate",
+            "percent": 12.0,
+            "efsa_component": "A034J Milk chocolate",
+            "mapping": "curated",
+            "ingredients": [
+                {
+                    "id": "en:sugar",
+                    "text": "sugar",
+                    "percent": 6.6,
+                    "efsa_component": "A032J White sugar",
+                    "mapping": "curated",
+                    "ciqual_food_code_used": "31016"
+                },
+                {
+                    "id": "en:cocoa-butter",
+                    "text": "cocoa butter",
+                    "percent": 2.16,
+                    "efsa_component": "A037R Cocoa butter",
+                    "mapping": "curated",
+                    "ciqual_food_code_used": "16030"
+                },
+                {
+                    "id": "en:milk",
+                    "text": "milk",
+                    "percent": 1.83,
+                    "efsa_component": "A02LV Cow milk",
+                    "mapping": "curated",
+                    "ciqual_food_code_used": "19051"
+                },
+                {
+                    "id": "en:cocoa-paste",
+                    "text": "cocoa paste",
+                    "percent": 0.84,
+                    "efsa_component": "A03HJ Cocoa mass",
+                    "mapping": "curated",
+                    "ciqual_food_code_used": "16030"
+                },
+                {
+                    "id": "en:whey-powder",
+                    "text": "whey powder",
+                    "percent": 0.56,
+                    "efsa_component": "A02PN Whey powder",
+                    "mapping": "curated",
+                    "no_ciqual_profile": true
+                }
+            ]
+        },
+        {
+            "id": "en:wholemeal-barley",
+            "text": "wholemeal barley",
+            "percent": 10.0,
+            "efsa_component": "A00CY Barley rolled grains",
+            "mapping": "ciqual:9320",
+            "ciqual_food_code_used": "9320"
+        },
+        {
+            "id": "en:raisin",
+            "text": "raisin",
+            "percent": 8.0,
+            "efsa_component": "A01ME Dried vine fruits (raisins etc.)",
+            "mapping": "ciqual:13046",
+            "ciqual_food_code_used": "13046"
+        },
+        {
+            "id": "en:dried-bananas",
+            "text": "dried bananas",
+            "percent": 3.0,
+            "efsa_component": "A01MJ Dried bananas",
+            "mapping": "unknown",
+            "ciqual_food_code_from_foodex2": true,
+            "ciqual_food_code_used": "13089"
+        },
+        {
+            "id": "en:coconut",
+            "text": "coconut",
+            "percent": 3.0,
+            "efsa_component": "A0DYD Coconuts and similar-",
+            "mapping": "name",
+            "ciqual_food_code_used": "15006"
+        }
+    ],
+    "nutriments": {
+        "energy": 1488,
+        "energy_100g": 1488,
+        "energy_unit": "kJ",
+        "fat": 7.3,
+        "fat_100g": 7.3,
+        "fat_unit": "g",
+        "saturated-fat": 3.4,
+        "saturated-fat_100g": 3.4,
+        "saturated-fat_unit": "g",
+        "carbohydrates": 62.8,
+        "carbohydrates_100g": 62.8,
+        "carbohydrates_unit": "g",
+        "sugars": 13.5,
+        "sugars_100g": 13.5,
+        "sugars_unit": "g",
+        "fiber": 7.8,
+        "fiber_100g": 7.8,
+        "fiber_unit": "g",
+        "proteins": 7.5,
+        "proteins_100g": 7.5,
+        "proteins_unit": "g",
+        "salt": 0.07,
+        "salt_100g": 0.07,
+        "salt_unit": "g"
+    },
+    "efsa_rpc": {
+        "foodex2_code": "A00EL",
+        "foodex2_facets": "F04.A01ME$F04.A01MJ$F04.A034J",
+        "food_group": "Breakfast cereals",
+        "source": "Commercial product|Extrapolation",
+        "reference": "Mintel GNPD, Muesli with Fruits (ID = 10937198)",
+        "nutrients_source": "computed from the recipe with CIQUAL profiles (no water loss)",
+        "nutrients_from_recipe": {
+            "energy": 1520,
+            "fat": 6.9,
+            "saturated-fat": 3.2,
+            "carbohydrates": 61.8,
+            "sugars": 14.8,
+            "fiber": 8.1,
+            "proteins": 8.2,
+            "salt": 0.06
+        },
+        "ciqual_composite_food_code": null,
+        "ciqual_composite_food_name": null,
+        "nutrients_from_ciqual_composite": null,
+        "nutrient_noise": {
+            "uniform": 0.1,
+            "seed": 42
+        }
+    }
+}
