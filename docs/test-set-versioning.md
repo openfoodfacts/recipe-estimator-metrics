@@ -191,8 +191,7 @@ Written by `run_model_on_input_test_sets.py` and `run_model_on_input_test_sets_p
 
 `./scripts/provenance.py show cvxpy_20261208,glop_20261208 fr-2026-specified,en-2026-specified` prints it (exit code 1 if there are warnings).
 
-`scripts/summary_table.py` (PR #33) adds this section at the top of its output, and prints the warnings on stderr.
-As summary_table.py is not in `main` yet, that change is on a separate branch stacked on PR #33 (`claude/test-set-versioning-summary-table`, based on `impact-metrics`).
+`scripts/summary_table.py` adds this section at the top of its output (unless `--no-provenance`), and prints the warnings on stderr.
 
 ## Reproducing a published result
 

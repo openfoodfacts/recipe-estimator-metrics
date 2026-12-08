@@ -17,6 +17,10 @@ and the mean paired difference with the first model (the baseline) with its 95% 
 A second table gives the mean error per product for each category group (see category_groups.py),
 with the categories of the input products.
 
+The output starts with a provenance section (see provenance.py and docs/test-set-versioning.md): versions and content hashes
+of the test sets, and for each run the test set version it used, the estimator version and the model wrapper,
+with warnings when the compared runs used different versions of a test set.
+
 Impact section (--sections impact), for each indicator, from the impact metrics stored by compute_metrics.py (see impact.py):
 - B, impact-weighted share error: sum over the declared percents of |estimated - declared share| x impact factor,
   in indicator units per kg of product; mean [95% CI], median, P90, paired difference vs. the baseline
@@ -36,11 +40,13 @@ Example:
 import argparse
 import json
 import os
+import sys
 
 import numpy as np
 
 from category_groups import category_groups, get_category_groups
 import impact
+from provenance import provenance_section
 
 BOOTSTRAP_SAMPLES = 2000
 rng = np.random.default_rng(42)
@@ -208,11 +214,17 @@ def main():
     parser.add_argument("--min-group-products", type=int, default=10, help="minimum number of products to report a category group")
     parser.add_argument("--sections", default="share,impact", type=lambda s: s.split(","), help="sections to write: share (share error tables), impact (environmental impact tables)")
     parser.add_argument("--impact-indicators", type=lambda s: s.split(","), default=impact.get_indicators(), help=f"indicators of the impact section, among: {', '.join(impact.INDICATORS)}")
+    parser.add_argument("--no-provenance", action="store_true", help="do not write the provenance section (test set versions, estimator versions, see provenance.py)")
     parser.add_argument("--output")
     args = parser.parse_args()
     labels = args.labels or args.models
 
     lines = []
+    if not args.no_provenance:
+        # Versions of the test sets and of the estimators of the runs, with warnings when runs used different test set versions
+        lines, warnings = provenance_section(args.test_sets, args.models, labels)
+        for warning in warnings:
+            print("Warning: " + warning, file=sys.stderr)
     for test_set in args.test_sets:
         if "share" in args.sections:
             lines += share_section(test_set, args.models, labels, args.min_group_products)
