@@ -1,0 +1,104 @@
+{
+    "code": "efsa-rpc-A02MP-28c909-flavoured-milks",
+    "lang": "en",
+    "lc": "en",
+    "product_name": "Flavoured milks (INGRED.Artificial sweeteners (e.g., aspartam, saccharine)$INGRED.Chocolate and similar$QUAL.Full fat)",
+    "categories_tags": [
+        "en:dairies"
+    ],
+    "ingredients_text": "whole milk, skimmed milk powder, whey powder, cocoa powder",
+    "ingredients": [
+        {
+            "id": "en:whole-milk",
+            "text": "whole milk",
+            "percent": 95.5,
+            "efsa_component": "A02LY Cow milk, whole",
+            "mapping": "ciqual:19023",
+            "ciqual_food_code_used": "19023"
+        },
+        {
+            "id": "en:skimmed-milk-powder",
+            "text": "skimmed milk powder",
+            "percent": 1.5,
+            "efsa_component": "A02PL Milk powder, skimmed",
+            "mapping": "curated",
+            "ciqual_food_code_used": "19054"
+        },
+        {
+            "id": "en:whey-powder",
+            "text": "whey powder",
+            "percent": 1.5,
+            "efsa_component": "A02PN Whey powder",
+            "mapping": "curated",
+            "no_ciqual_profile": true
+        },
+        {
+            "id": "en:cocoa-powder",
+            "text": "cocoa powder",
+            "percent": 1.5,
+            "efsa_component": "A03HG Cocoa powder",
+            "mapping": "curated",
+            "ciqual_food_code_used": "18100"
+        }
+    ],
+    "nutriments": {
+        "energy": 327,
+        "energy_100g": 327,
+        "energy_unit": "kJ",
+        "fat": 3.5,
+        "fat_100g": 3.5,
+        "fat_unit": "g",
+        "saturated-fat": 2.4,
+        "saturated-fat_100g": 2.4,
+        "saturated-fat_unit": "g",
+        "carbohydrates": 5.4,
+        "carbohydrates_100g": 5.4,
+        "carbohydrates_unit": "g",
+        "sugars": 4.9,
+        "sugars_100g": 4.9,
+        "sugars_unit": "g",
+        "fiber": 0.4,
+        "fiber_100g": 0.4,
+        "fiber_unit": "g",
+        "proteins": 4.4,
+        "proteins_100g": 4.4,
+        "proteins_unit": "g",
+        "salt": 0.11,
+        "salt_100g": 0.11,
+        "salt_unit": "g"
+    },
+    "efsa_rpc": {
+        "foodex2_code": "A02MP",
+        "foodex2_facets": "F04.A046M$F04.A0EQD$F10.A077A",
+        "food_group": "Milk, whey and cream",
+        "source": "Commercial product",
+        "reference": "Mintel GNPD, UHT Cocoa Milkshake with No Added Sugar (ID = 8474389)",
+        "nutrients_source": "computed from the recipe with CIQUAL profiles (no water loss)",
+        "nutrients_from_recipe": {
+            "energy": 305,
+            "fat": 3.7,
+            "saturated-fat": 2.2,
+            "carbohydrates": 5.5,
+            "sugars": 5.2,
+            "fiber": 0.4,
+            "proteins": 4.2,
+            "salt": 0.11
+        },
+        "ciqual_composite_food_code": "19122",
+        "ciqual_composite_food_name": "Chocolate flavoured milk, with sugar, partially skimmed, fortified with vitamins and chemicals elements",
+        "nutrients_from_ciqual_composite": {
+            "energy": 270,
+            "fat": 1.0,
+            "saturated-fat": 0.7,
+            "carbohydrates": 10.8,
+            "sugars": 9.4,
+            "fiber": 1.0,
+            "proteins": 2.8,
+            "salt": 0.1
+        },
+        "nutrient_noise": {
+            "uniform": 0.1,
+            "seed": 42
+        }
+    }
+}
