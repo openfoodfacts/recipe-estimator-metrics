@@ -23,6 +23,7 @@ from label_basis import get_problems, get_specified_values
 from category_groups import get_category_groups
 from specified_quantities import get_specified_quantities, get_ingredient_by_path, walk_with_paths
 from kept_percents import read_run_config, select_kept_paths
+import impact
 
 round_to_n = lambda x, n: x if x == 0 else round(x, -int(math.floor(math.log10(abs(x)))) + (n - 1))
 
@@ -293,7 +294,43 @@ def compare_label_basis(input_product, resulting_product, test_set_config, kept_
         resulting_product["ingredients_metrics"]["kept_percents"] = kept_metrics
 
 
-def compute_metrics_for_test_set(results_path, test_set_name):
+def compare_impacts(input_product, resulting_product, test_set_config, kept_paths=frozenset(), indicators=None):
+    # Environmental impact metrics of the estimated recipe (see impact.py): impact ratio on complete declared recipes (A),
+    # and impact-weighted share error on the declared percents (B), for each indicator.
+    # Must be called after compare_input_product_to_resulting_product, which adds missing estimates to parent ingredients.
+    metrics = impact.compute_impact_metrics(input_product, resulting_product, test_set_config, kept_paths, indicators)
+    for indicator in indicators or impact.get_indicators():
+        for key, value in (metrics.get(indicator) or {}).items():
+            if isinstance(value, float):
+                metrics[indicator][key] = round_to_n(value, 6)
+    resulting_product["ingredients_metrics"]["impact"] = metrics
+
+
+def summarize_impacts(products_impact_metrics, indicators):
+    # Aggregate the impact metrics of the products of a test set (unpaired: see summary_table.py for paired comparisons)
+    summary = {"agribalyse_version": impact.agribalyse_version()}
+    for indicator in indicators:
+        b = [m[indicator]["b_absolute"] for m in products_impact_metrics if "b_absolute" in m.get(indicator, {})]
+        complete = [m[indicator] for m in products_impact_metrics if "ratio" in m.get(indicator, {})]
+        eligible = [m for m in complete if m["eligible"]]
+        ratios = [m["ratio"] for m in eligible]
+        summary[indicator] = {
+            "unit": impact.INDICATORS[indicator]["unit"],
+            "number_of_products_b": len(b),
+            "average_b_absolute": average(sum(b), len(b)),
+            "number_of_complete_recipes": len(complete),
+            "number_of_eligible_products": len(eligible),
+            "number_excluded_by_matched_share": len(complete) - len(eligible),
+            "average_b_relative": average(sum(m["b_relative"] for m in eligible), len(eligible)),
+            "average_abs_log_ratio": average(sum(abs(math.log(max(r, 1e-6))) for r in ratios), len(ratios)),
+            "average_relative_difference": average(sum(r - 1 for r in ratios), len(ratios)),
+            "share_within_10_percent": average(100 * sum(abs(r - 1) <= 0.10 for r in ratios), len(ratios)),
+            "share_within_25_percent": average(100 * sum(abs(r - 1) <= 0.25 for r in ratios), len(ratios)),
+        }
+    return summary
+
+
+def compute_metrics_for_test_set(results_path, test_set_name, impact_indicators=None):
     # Compute average metrics for the test set
     test_set_total_difference = 0
     test_set_total_variance = 0
@@ -341,6 +378,11 @@ def compute_metrics_for_test_set(results_path, test_set_name):
     keep_percents_fraction = run_config.get("keep_percents_fraction", 0)
     keep_percents_seed = run_config.get("keep_percents_seed", 0)
     kept_stats = {"number_of_values": 0, "total_difference": 0, "number_more_than_1_point": 0}
+    # Environmental impact metrics, if the AGRIBALYSE files are available (see impact.py)
+    impact_indicators = (impact_indicators or impact.get_indicators()) if impact.agribalyse_available() else []
+    if not impact_indicators:
+        print("AGRIBALYSE files not found in " + impact.AGRIBALYSE_PATH + ": impact metrics are not computed")
+    products_impact_metrics = []
     with open(result_set_path + "/products_stats.csv", "w", newline="") as products_csv, \
          open(result_set_path + "/products_ingredients_stats.csv", "w", newline="") as products_ingredients_csv:
         products_csv_writer = csv.writer(products_csv)
@@ -395,6 +437,9 @@ def compute_metrics_for_test_set(results_path, test_set_name):
             compare_input_product_to_resulting_product(scoring_product, resulting_product, ingredients_stats, products_ingredients_csv_writer, test_name)
             compare_specified_quantities(input_product, resulting_product)
             compare_label_basis(input_product, resulting_product, test_set_config, kept_paths)
+            if impact_indicators:
+                compare_impacts(input_product, resulting_product, test_set_config, kept_paths, impact_indicators)
+                products_impact_metrics.append(resulting_product["ingredients_metrics"]["impact"])
             for key, value in resulting_product["ingredients_metrics"].get("kept_percents", {}).items():
                 kept_stats[key] += value
 
@@ -584,6 +629,8 @@ def compute_metrics_for_test_set(results_path, test_set_name):
             # Main metric: average difference for specified percents that are recipe shares (see label_basis.py)
             "average_recipe_share_difference": label_basis_summary["recipe_share"]["average_difference"],
             "label_basis": label_basis_summary,
+            # Environmental impact metrics (see impact.py)
+            "impact": summarize_impacts(products_impact_metrics, impact_indicators) if impact_indicators else {},
             # Specified percents given to the model as input (see kept_percents.py): how well they are kept
             "kept_percents": {
                 "fraction": keep_percents_fraction,

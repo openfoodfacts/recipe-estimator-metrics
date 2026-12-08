@@ -74,6 +74,16 @@ and `category_groups` has the recipe share and ambiguous averages for each group
 ./scripts/label_basis.py test-sets/input/fr-2026-specified
 ```
 
+## Environmental impact metrics
+
+scripts/impact.py weights the errors by the environmental impact of the ingredients (AGRIBALYSE 3.2 factors per kg, matched through the CIQUAL codes of the ingredients and the `agribalyse_food_code` / `agribalyse_proxy_food_code` properties of the Open Food Facts ingredients taxonomy, path in `OFF_INGREDIENTS_TAXONOMY`; indicators in `impact.INDICATORS`, default EF single score and agriculture-stage climate change).
+compute_metrics.py stores them in `ingredients_metrics.impact` (`agribalyse_version`, `basis`, `complete_recipe`, and for each indicator):
+- `b_absolute`, `number_of_values`: impact-weighted share error, sum over the declared percents of |estimated − declared share| × factor, per kg of product (same declared percents as the share error)
+- on complete declared recipes (all top level percents, or all but one): `known_impact`, `estimated_impact`, `ratio` (estimated / known impact, as in Clark et al. 2022), `b_complete`, `b_relative` (b_complete / known impact, an upper bound of |ratio − 1|), `matched_share` (% of the declared mass with a factor)
+- `eligible`: complete recipe with matched_share ≥ 75% (Clark et al.'s rule), used for the ratio statistics
+
+`results_summary.json` has unpaired averages in `impact`; `scripts/summary_table.py --sections impact` writes paired tables (see docs/summary-impact-20261208.md). Tests: `python3 -m pytest tests`.
+
 ## Specified quantities
 
 Some labels specify the quantity of an ingredient used for 100 g of finished product, which can be more than 100 g
