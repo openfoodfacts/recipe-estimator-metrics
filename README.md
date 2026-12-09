@@ -274,6 +274,12 @@ This script runs a specific model on a specific test set, and estimates the ingr
 
 ```
 
+For the Recipe Estimator API, `run_api_on_input_test_sets.py` prepares the products in the same way (specified percents and specified quantities hidden), but calls the API from a pool of threads instead of starting one process per product. `--threads` limits the number of concurrent requests, and `--options` is passed as the `options` field of the request:
+
+```bash
+./scripts/run_api_on_input_test_sets.py --port 5521 --threads 4 recipe_estimator_cvxpy_20261209 fr-2026-specified en-2026-specified
+```
+
 ## Compute metrics for a test set
 
 To compare estimated percent values to specified percent values:
