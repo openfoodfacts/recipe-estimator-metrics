@@ -299,6 +299,12 @@ This script runs a specific model on a specific test set, and estimates the ingr
 
 ```
 
+For the Recipe Estimator API, `run_api_on_input_test_sets.py` prepares the products in the same way (specified percents and specified quantities hidden), but calls the API from a pool of threads instead of starting one process per product. `--threads` limits the number of concurrent requests, and `--options` is passed as the `options` field of the request. Like the other run scripts, it writes `run.json` in the results directory of each test set, with the API URL and options; the estimator commit is read from `RECIPE_ESTIMATOR_DIR`, so check that this is the checkout served on the port:
+
+```bash
+./scripts/run_api_on_input_test_sets.py --port 5521 --threads 4 recipe_estimator_cvxpy_20261209 fr-2026-specified en-2026-specified
+```
+
 ### Give some of the specified percents to the model
 
 By default all specified percents are hidden from the model. In production, models get the specified percents of some ingredients:
