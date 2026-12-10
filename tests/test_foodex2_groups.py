@@ -18,12 +18,14 @@ DATA = {
         "en:sweet-spreads": ["en:spreads"],
         "en:chocolate-spreads": ["en:sweet-spreads", "en:chocolates"],
         "en:yogurts": [],
+        "en:spicy-sauces": ["en:spreads"],
     },
-    "foodex2_codes": {"en:chocolates": "A0EQD", "en:dark-chocolates": "A034G", "en:sweet-spreads": "A0BXX"},
+    "foodex2_codes": {"en:chocolates": "A0EQD", "en:dark-chocolates": "A034G", "en:sweet-spreads": "A0BXX", "en:spicy-sauces": "A0SPS"},
     "terms": {
         "A0EQD": {"name": "Chocolate and similar", "level": 3, "l1": "Z0011", "l1_name": "Sugar and confectionery", "l2": "Z0011.0002", "l2_name": "Confectionery including chocolate"},
         "A034G": {"name": "Dark chocolate", "level": 5, "l1": "Z0011", "l1_name": "Sugar and confectionery", "l2": "Z0011.0002", "l2_name": "Confectionery including chocolate"},
-        "A0BXX": {"name": "Sweet spreads", "level": 3, "l1": "Z0020", "l1_name": "Seasoning, sauces and condiments", "l2": "Z0020.0003", "l2_name": "Spreads"},
+        "A0SPS": {"name": "Spicy sauces", "level": 5, "l1": "Z0020", "l1_name": "Seasoning, sauces and condiments", "l2": "Z0020.0002", "l2_name": "Sauces"},
+        "A0BXX": {"name": "Sweet spreads", "level": 2, "l1": "Z0020", "l1_name": "Seasoning, sauces and condiments", "l2": "Z0020.0003", "l2_name": "Spreads"},
     },
 }
 
@@ -38,9 +40,14 @@ def test_code_inherited_from_nearest_parent():
     assert get_foodex2_groups(["en:dark-chocolate-bars"], "l1", DATA) == ["Sugar and confectionery"]
 
 
-def test_several_branches():
-    # en:chocolates (depth 3) and en:sweet-spreads (depth 2): the deepest one is used
+def test_several_branches_most_specific_foodex2_term():
+    # en:chocolate-spreads is in en:chocolates (FoodEx2 level 3) and en:sweet-spreads (level 2): the level 3 term is used
     assert get_foodex2_codes(["en:chocolate-spreads"], DATA) == ["A0EQD"]
+
+
+def test_several_branches_same_level():
+    # en:dark-chocolates (level 5) and en:spicy-sauces (level 5): the product is in both groups
+    assert get_foodex2_groups(["en:dark-chocolates", "en:spicy-sauces"], "l1", DATA) == ["Sugar and confectionery", "Seasoning, sauces and condiments"]
 
 
 def test_unclassified():

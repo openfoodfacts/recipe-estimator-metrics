@@ -9,11 +9,12 @@ and the L1 and L2 groups of each of these FoodEx2 codes.
 For a product:
 1. all the parents of its categories are added, with the current taxonomy (the stored categories_tags can come
    from an older version of the taxonomy)
-2. among these categories, the ones with a FoodEx2 code are kept, and the most specific ones are used
-   (deepest in the categories taxonomy): a product in a category without a code gets the code of its nearest
-   parent category with one (e.g. a chocolate bar category without a code gets the code of en:chocolates)
-3. the groups are the L1 (or L2) groups of these FoodEx2 codes. A product can be in several groups if its most
-   specific categories with a code are in different branches with the same depth.
+2. among these categories, the ones with a FoodEx2 code are kept, except the parents of another one: a product in a
+   category without a code gets the code of its nearest parent category with one (e.g. a chocolate bar category
+   without a code gets the code of en:chocolates)
+3. if several remain (categories in different branches of the taxonomy, e.g. en:meals and en:potatoes-and-their-products),
+   the ones with the most specific FoodEx2 term (highest level in the FoodEx2 hierarchy) are used, and the product
+   is in all their groups if they have the same level
 
 Products without any category with a FoodEx2 code are unclassified (empty list of groups).
 """
@@ -32,39 +33,44 @@ def load_data(path=DATA_PATH):
         return json.load(f)
 
 
-def _depth(tag, categories, cache):
-    """Length of the longest path from the category to a root category of the taxonomy"""
-    if tag in cache:
-        return cache[tag]
-    cache[tag] = 0  # protection against cycles
-    parents = [parent for parent in categories.get(tag, []) if parent in categories]
-    cache[tag] = 1 + max((_depth(parent, categories, cache) for parent in parents), default=0)
+def _ancestors(tag, categories, cache):
+    """All the parents of the category, recursively"""
+    if tag not in cache:
+        cache[tag] = set()  # protection against cycles
+        result = set()
+        for parent in categories.get(tag, []):
+            if parent in categories:
+                result.add(parent)
+                result |= _ancestors(parent, categories, cache)
+        cache[tag] = result
     return cache[tag]
 
 
-_depth_cache = {}
+_ancestors_cache = {}
 
 
 def get_foodex2_codes(categories_tags, data=None):
     """Return the FoodEx2 codes of the most specific categories of the product that have one"""
+    cache = _ancestors_cache if data is None else {}
     data = data or load_data()
     categories = data["categories"]
     codes = data["foodex2_codes"]
-    cache = _depth_cache if data is load_data() else {}
+    terms = data["terms"]
     closure = set()
-    stack = [tag for tag in (categories_tags or []) if tag in categories]
-    while stack:
-        tag = stack.pop()
-        if tag in closure:
-            continue
-        closure.add(tag)
-        stack.extend(parent for parent in categories.get(tag, []) if parent in categories)
+    for tag in categories_tags or []:
+        if tag in categories:
+            closure.add(tag)
+            closure |= _ancestors(tag, categories, cache)
     coded = [tag for tag in closure if tag in codes]
-    if not coded:
+    parents = set()
+    for tag in coded:
+        parents |= _ancestors(tag, categories, cache)
+    leaves = [tag for tag in coded if tag not in parents]
+    if not leaves:
         return []
-    depths = {tag: _depth(tag, categories, cache) for tag in coded}
-    deepest = max(depths.values())
-    return sorted({codes[tag] for tag in coded if depths[tag] == deepest})
+    levels = {tag: terms.get(codes[tag], {}).get("level", 0) for tag in leaves}
+    highest = max(levels.values())
+    return sorted({codes[tag] for tag in leaves if levels[tag] == highest})
 
 
 def get_foodex2_groups(categories_tags, level="l1", data=None):
