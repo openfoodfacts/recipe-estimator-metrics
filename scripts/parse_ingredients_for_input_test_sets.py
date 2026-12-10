@@ -21,6 +21,8 @@ import sys
 import os
 import requests
 
+from provenance import estimator_info, refresh_manifest
+
 # Print usage
 if len(sys.argv) < 2:
     print("Usage: parse_ingredients_for_input_test_sets.py [paths of one or more input test sets]")
@@ -66,3 +68,7 @@ for test_set_path in sys.argv[1:]:
                 with open(path, "w") as f:
                     print("Updating with ingredients structure: " + path)
                     json.dump(response_json["product"], f, indent=4, ensure_ascii=False, sort_keys=True)
+
+    # New version of the test set if the content changed (see provenance.py)
+    refresh_manifest(test_set_path.rstrip("/"), "ingredients re-parsed with parse_ingredients_for_input_test_sets.py",
+                     product_opener={"url": "http://world.openfoodfacts.localhost/api/v3/product_services", **estimator_info("openfoodfacts-server")})

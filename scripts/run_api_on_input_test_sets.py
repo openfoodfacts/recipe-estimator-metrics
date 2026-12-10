@@ -27,6 +27,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from compute_metrics import compute_metrics_for_test_set
 from specified_quantities import hide_specified_quantities
+from provenance import write_run_metadata
 
 
 def remove_percent_fields(ingredients):
@@ -90,6 +91,10 @@ def main():
             ))
         print(f"{results_path} {test_set_name}: {statuses.count('ok')} ok, {statuses.count('error')} errors, {time.time() - start:.0f} s", flush=True)
         compute_metrics_for_test_set(results_path, test_set_name)
+        # Test set version, estimator version and dates of the run (see provenance.py).
+        # The estimator commit is read from RECIPE_ESTIMATOR_DIR: check that it is the checkout served on the port.
+        write_run_metadata(results_path, test_set_name, "recipe_estimator_api", start,
+                           extra={"api": {"url": url, "options": options, "threads": args.threads}})
 
 
 if __name__ == "__main__":

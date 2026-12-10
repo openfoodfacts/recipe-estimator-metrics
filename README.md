@@ -10,7 +10,7 @@ The test-sets/input directory contains test sets with products that have some or
 
 To evaluate a model accuracy, we remove some or all specified percent values, run the model to estimate the missing percent values, and then compare the estimated percent values with the specified percent values.
 
-The test-sets/results directory contains the results of some models and some test sets.
+Results of the models are written in the test-sets/results directory, which is not committed (see [docs/test-set-versioning.md](docs/test-set-versioning.md)).
 
 # Metrics
 
@@ -73,6 +73,16 @@ and `category_groups` has the recipe share and ambiguous averages for each group
 ```bash
 ./scripts/label_basis.py test-sets/input/fr-2026-specified
 ```
+
+## Environmental impact metrics
+
+scripts/impact.py weights the errors by the environmental impact of the ingredients (AGRIBALYSE 3.2 factors per kg, matched through the CIQUAL codes of the ingredients and the `agribalyse_food_code` / `agribalyse_proxy_food_code` properties of the Open Food Facts ingredients taxonomy, path in `OFF_INGREDIENTS_TAXONOMY`; indicators in `impact.INDICATORS`, default EF single score and agriculture-stage climate change).
+compute_metrics.py stores them in `ingredients_metrics.impact` (`agribalyse_version`, `basis`, `complete_recipe`, and for each indicator):
+- `b_absolute`, `number_of_values`: impact-weighted share error, sum over the declared percents of |estimated − declared share| × factor, per kg of product (same declared percents as the share error)
+- on complete declared recipes (all top level percents, or all but one): `known_impact`, `estimated_impact`, `ratio` (estimated / known impact, as in Clark et al. 2022), `b_complete`, `b_relative` (b_complete / known impact, an upper bound of |ratio − 1|), `matched_share` (% of the declared mass with a factor)
+- `eligible`: complete recipe with matched_share ≥ 75% (Clark et al.'s rule), used for the ratio statistics
+
+`results_summary.json` has unpaired averages in `impact`; `scripts/summary_table.py --sections impact` writes paired tables (see docs/summary-impact-20261208.md). Tests: `python3 -m pytest tests`.
 
 ## Specified quantities
 
@@ -249,6 +259,21 @@ Products with incomplete nutrition facts and products with inconsistent specifie
 and products are spread across categories (the most scanned products of each category first).
 A README.md with the selection criteria and statistics is generated in the test set directory.
 
+## Versions of test sets and runs
+
+Each test set has a `test_set_manifest.conf` (JSON) with its version, a content hash of its products, its source (Open Food Facts export),
+the build command and options, and the Product Opener commit used to parse the ingredients. build_test_set.py writes it,
+and the scripts that change test sets (parse, clean etc.) create a new version when the content changes.
+Each run writes a `run.json` next to the results of each test set, with the test set version and hash it ran on,
+the model wrapper, the estimator commit and the dates. Summaries show them and warn when compared runs used different test set versions.
+Results are not committed: summaries and the commands to reproduce them are. See [docs/test-set-versioning.md](docs/test-set-versioning.md).
+
+```bash
+./scripts/provenance.py check                        # test sets that changed since their manifest
+./scripts/provenance.py refresh my-test-set --reason "fixed ingredients by hand"
+./scripts/provenance.py show cvxpy_20261208,glop_20261208 fr-2026-specified,en-2026-specified
+```
+
 ## Clean a test set
 
 Remove fields that are not needed.
@@ -274,11 +299,30 @@ This script runs a specific model on a specific test set, and estimates the ingr
 
 ```
 
-For the Recipe Estimator API, `run_api_on_input_test_sets.py` prepares the products in the same way (specified percents and specified quantities hidden), but calls the API from a pool of threads instead of starting one process per product. `--threads` limits the number of concurrent requests, and `--options` is passed as the `options` field of the request:
+For the Recipe Estimator API, `run_api_on_input_test_sets.py` prepares the products in the same way (specified percents and specified quantities hidden), but calls the API from a pool of threads instead of starting one process per product. `--threads` limits the number of concurrent requests, and `--options` is passed as the `options` field of the request. Like the other run scripts, it writes `run.json` in the results directory of each test set, with the API URL and options; the estimator commit is read from `RECIPE_ESTIMATOR_DIR`, so check that this is the checkout served on the port:
 
 ```bash
 ./scripts/run_api_on_input_test_sets.py --port 5521 --threads 4 recipe_estimator_cvxpy_20261209 fr-2026-specified en-2026-specified
 ```
+
+### Give some of the specified percents to the model
+
+By default all specified percents are hidden from the model. In production, models get the specified percents of some ingredients:
+they need to keep them in their estimates, and they can use them to better estimate the other ingredients.
+
+With `--keep-percents=FRACTION` (e.g. 0.5), the run scripts give that fraction of the specified percents of each product to the model
+(a deterministic selection based on the product code, the position of the ingredient, and `--keep-percents-seed=N`, 0 by default).
+At least one specified percent per product stays hidden. The selection is saved in `run_config.json` in the results directory of the test set, and compute_metrics.py then:
+- evaluates only the hidden specified percents with the usual metrics
+- reports in `kept_percents` of results_summary.json how well the model kept the given percents (average difference, and share of percents more than 1 point off), comparing them to the recipe share estimate (or to quantity_estimate for percents that are quantities for 100 g of product)
+
+```bash
+./scripts/run_model_on_input_test_sets_parallel.py recipe_estimator_localhost_cvxpy cvxpy_keep50 fr-2026-specified --keep-percents=0.5
+```
+
+To know if the given percents help the model estimate the other ingredients, compare with a run where all percents were hidden,
+evaluated on the same hidden percents: copy the results of that run, add a `run_config.json` with
+`{"keep_percents_fraction": 0.5, "keep_percents_seed": 0, "keep_percents_given_to_model": false}`, and recompute the metrics.
 
 ## Compute metrics for a test set
 

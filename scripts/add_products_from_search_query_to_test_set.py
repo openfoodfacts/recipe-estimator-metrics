@@ -15,6 +15,8 @@ import sys
 import os
 import requests
 
+from provenance import refresh_manifest
+
 # Print usage
 if len(sys.argv) < 3:
     print("Usage: add_products_from_search_query_to_test_set.py [product opener API search query url] [path of input test set]")
@@ -50,3 +52,5 @@ else:
         with open(test_set_path + "/" + product["code"] + ".json", "w") as f:
             json.dump(product, f, indent=4, ensure_ascii=False, sort_keys=True)
 
+    # New version of the test set if the content changed (see provenance.py)
+    refresh_manifest(test_set_path.rstrip("/"), "products added from " + search_url)
