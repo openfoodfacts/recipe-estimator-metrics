@@ -173,6 +173,7 @@ import time
 from concurrent.futures import ProcessPoolExecutor
 from compute_metrics import compute_metrics_for_test_set
 from specified_quantities import hide_specified_quantities
+from kept_percents import parse_keep_percents_argument, select_kept_paths, restore_kept_percents, write_run_config, RUN_CONFIG_FILE
 
 start_time = time.time()
 # Function to remove percent fields from ingredients
@@ -220,7 +221,7 @@ def find_ingredients_with_duplicates(ingredients):
 
     return has_duplicates
 
-def process_product(path, model, results_path, test_set_name):
+def process_product(path, model, results_path, test_set_name, keep_percents_fraction=0, keep_percents_seed=0):
     test_name = path.split("/")[-1]
 
     with open(path, "r") as f:
@@ -229,7 +230,11 @@ def process_product(path, model, results_path, test_set_name):
     if "ingredients" not in input_product:
         print("Skipping product without ingredients: " + path)
 
+    # Remove any specified "percent" fields from the ingredients, except the ones we give to the model
+    kept_paths = select_kept_paths(input_product, keep_percents_fraction, keep_percents_seed)
+    original_ingredients = json.loads(json.dumps(input_product["ingredients"]))
     input_product["ingredients"] = remove_percent_fields(input_product["ingredients"])
+    restore_kept_percents(original_ingredients, input_product["ingredients"], kept_paths)
     # Also hide specified quantities (e.g. "140 g de porc pour 100 g")
     hide_specified_quantities(input_product)
     print("Running model on product " + path)
@@ -260,6 +265,8 @@ def process_product(path, model, results_path, test_set_name):
         print("❌ " + test_name + " An issue occurred: " + str(e) + "\n", file=sys.stderr)
 
 def main():
+    # Optional: --keep-percents=FRACTION to give a fraction of the specified percents to the model (see kept_percents.py)
+    keep_percents_fraction, keep_percents_seed = parse_keep_percents_argument(sys.argv)
     if len(sys.argv) < 3:
         print("Usage: run_model_input_test_sets.py [full path or name of model executable] [full path or name for results] [full paths or names of one or more input test sets]")
         sys.exit(1)
@@ -295,12 +302,16 @@ def main():
         # Create the results directory for the test set if it does not exist
         if not os.path.exists(results_path + "/" + test_set_name):
             os.makedirs(results_path + "/" + test_set_name)            
+        if keep_percents_fraction:
+            write_run_config(results_path + "/" + test_set_name, keep_percents_fraction, keep_percents_seed)
+        elif os.path.exists(results_path + "/" + test_set_name + "/" + RUN_CONFIG_FILE):
+            os.remove(results_path + "/" + test_set_name + "/" + RUN_CONFIG_FILE)
 
         paths = [test_set_path + "/" + f for f in os.listdir(test_set_path) if f.endswith(".json")]
 
         processed_count = 0
         with ProcessPoolExecutor() as executor:
-            futures = [executor.submit(process_product, path, model, results_path, test_set_name) for path in paths]
+            futures = [executor.submit(process_product, path, model, results_path, test_set_name, keep_percents_fraction, keep_percents_seed) for path in paths]
             for future in futures:
                 processed_count += 1
                 sys.stdout.write(f"\r -- Products processed: {processed_count} -- \n")

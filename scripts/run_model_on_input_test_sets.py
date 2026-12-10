@@ -30,6 +30,7 @@ import concurrent.futures
 
 from compute_metrics import compute_metrics_for_test_set
 from specified_quantities import hide_specified_quantities
+from kept_percents import parse_keep_percents_argument, select_kept_paths, restore_kept_percents, write_run_config, RUN_CONFIG_FILE
 
 # Remove percent fields from ingredients, but keep a copy of percent in percent_hidden
 def remove_percent_fields(ingredients):
@@ -46,6 +47,9 @@ def remove_percent_fields(ingredients):
         if "ingredients" in ingredient:
             ingredient["ingredients"] = remove_percent_fields(ingredient["ingredients"])
     return ingredients
+
+# Optional: --keep-percents=FRACTION to give a fraction of the specified percents to the model (see kept_percents.py)
+keep_percents_fraction, keep_percents_seed = parse_keep_percents_argument(sys.argv)
 
 # Check input parameters (existing model executable, and specified results path + at least 1 input test set), otherwise print usage
 if len(sys.argv) < 3:
@@ -99,6 +103,10 @@ for test_set_name in test_sets:
     # Create the results directory for the test set if it does not exist
     if not os.path.exists(results_path + "/" + test_set_name):
         os.makedirs(results_path + "/" + test_set_name)
+    if keep_percents_fraction:
+        write_run_config(results_path + "/" + test_set_name, keep_percents_fraction, keep_percents_seed)
+    elif os.path.exists(results_path + "/" + test_set_name + "/" + RUN_CONFIG_FILE):
+        os.remove(results_path + "/" + test_set_name + "/" + RUN_CONFIG_FILE)
 
     # Go through each JSON file in the input test set directory
     for path in [test_set_path + "/" + f for f in sorted(os.listdir(test_set_path)) if f.endswith(".json")]:
@@ -114,8 +122,11 @@ for test_set_name in test_sets:
             print("Skipping product without ingredients: " + path)
             continue
         
-        # Remove any specified "percent" fields from the ingredients
+        # Remove any specified "percent" fields from the ingredients, except the ones we give to the model
+        kept_paths = select_kept_paths(input_product, keep_percents_fraction, keep_percents_seed)
+        original_ingredients = json.loads(json.dumps(input_product["ingredients"]))
         input_product["ingredients"] = remove_percent_fields(input_product["ingredients"])
+        restore_kept_percents(original_ingredients, input_product["ingredients"], kept_paths)
         # Also hide specified quantities (e.g. "140 g de porc pour 100 g")
         hide_specified_quantities(input_product)
 
