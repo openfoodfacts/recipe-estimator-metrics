@@ -26,6 +26,7 @@ import subprocess
 import time
 
 from compute_metrics import compute_metrics_for_test_set
+from provenance import refresh_manifest
 
 # Calculate the percentage of ingredients with CIQUAL / proxy codes
 def calculate_ciqual_percentages(ingredients):
@@ -135,6 +136,9 @@ for test_set_name in test_sets:
 
         elapsed_time = time.time() - start_time
         print(f"\n -- Test set {test_set_name} completed in {elapsed_time:.2f} seconds. -- \n")
+
+    # New version of the test set if the content changed (see provenance.py)
+    refresh_manifest(test_set_path, "CIQUAL percentages added by add_percent_estimate_to_inputs.py")
 
     elapsed_time = time.time() - start_time
     print(f"\n -- Calculating estimates completed in {elapsed_time:.2f} seconds. -- \n")

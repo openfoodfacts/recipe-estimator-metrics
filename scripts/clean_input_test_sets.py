@@ -17,6 +17,8 @@ import json
 import sys
 import os
 
+from provenance import refresh_manifest
+
 # Whitelist approach to keep only fields that may be relevant to recipe calculations
 # If we need to add a field later on, we can always fetch it back with its barcode
 # use * as wildcard
@@ -83,3 +85,6 @@ if __name__ == "__main__":
             # Pretty save the resulting JSON structure over the input file for easy inspection of diffs
             with open(path, "w") as f:
                 json.dump(data, f,  indent=4, ensure_ascii=False, sort_keys=True)
+
+        # New version of the test set if the content changed (see provenance.py)
+        refresh_manifest(test_set_path, "fields removed by clean_input_test_sets.py")

@@ -170,6 +170,7 @@ import sys
 import os
 import subprocess
 import time
+from provenance import write_run_metadata
 from concurrent.futures import ProcessPoolExecutor
 from compute_metrics import compute_metrics_for_test_set
 from specified_quantities import hide_specified_quantities
@@ -318,6 +319,8 @@ def main():
                 sys.stdout.flush()
                 time_execution = future.result()
         
+        # Test set version, model and estimator versions, dates of the run (see provenance.py)
+        write_run_metadata(results_path, test_set_name, model, start_time)
         compute_metrics_for_test_set(results_path, test_set_name)
 
 if __name__ == '__main__':
