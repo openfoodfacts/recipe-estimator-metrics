@@ -73,6 +73,29 @@ presets = {
         "max_products": 1500,
         "per_category_max": 15,
     },
+    "fr-2026-mostly-specified": {
+        "description": "Products sold in France with an ingredients list in French, with a specified percent for at least 90% of the top level ingredients (almost complete recipes)",
+        "ingredients_lc": ["fr"],
+        "countries": ["en:france"],
+        "min_specified_coverage": 0.9,
+        "max_products": 1000,
+        "per_category_max": 20,
+    },
+    "en-2026-mostly-specified": {
+        "description": "Products sold in English speaking countries with an ingredients list in English, with a specified percent for at least 90% of the top level ingredients (almost complete recipes)",
+        "ingredients_lc": ["en"],
+        "countries": english_speaking_countries,
+        "min_specified_coverage": 0.9,
+        "max_products": 1000,
+        "per_category_max": 20,
+    },
+    "other-2026-mostly-specified": {
+        "description": "Products with an ingredients list in other languages than French and English, with a specified percent for at least 90% of the top level ingredients (almost complete recipes)",
+        "ingredients_lc": ["de", "es", "it", "nl", "pl", "pt", "cs", "sv", "da", "fi", "nb", "hu", "ro", "bg", "hr", "sk", "sl", "el", "lt", "lv", "et"],
+        "min_specified_coverage": 0.9,
+        "max_products": 1000,
+        "per_category_max": 20,
+    },
     "water-loss-processed-meat": {
         "description": "Processed meats (hams, sausages, dried meats), which can lose water during processing",
         "ingredients_lc": ["fr", "en"],
@@ -133,6 +156,8 @@ default_options = {
     # Also select products that have no specified percent but specified quantities for 100 g of product
     # (e.g. "140 g de porc pour 100 g de produit fini"), and take them first in each category
     "include_specified_quantities": False,
+    # Minimum share of the top level ingredients that have a specified percent (e.g. 0.9 for test sets of almost complete recipes)
+    "min_specified_coverage": None,
 }
 
 # Nutrients needed by the models that estimate the recipe from the nutrition facts
@@ -151,6 +176,14 @@ def walk_ingredients(ingredients):
     for ingredient in ingredients or []:
         yield ingredient
         yield from walk_ingredients(ingredient.get("ingredients"))
+
+
+def specified_coverage(product):
+    """Share of the top level ingredients that have a specified percent"""
+    top = product.get("ingredients") or []
+    if not top:
+        return 0
+    return sum(1 for ingredient in top if isinstance(ingredient.get("percent"), (int, float))) / len(top)
 
 
 def has_complete_nutrition(product, require_fiber):
@@ -193,6 +226,8 @@ def matches(product, options, modified_after_t):
     if to_number(product.get("ingredients_with_specified_percent_n")) < options["min_specified_percent_n"]:
         if not (options["include_specified_quantities"] and get_specified_quantities(product)):
             return "not_enough_specified_percents"
+    if options["min_specified_coverage"] and specified_coverage(product) < options["min_specified_coverage"]:
+        return "not_enough_specified_coverage"
     ingredients_n = to_number(product.get("ingredients_n"))
     if ingredients_n < 2:
         return "single_ingredient"
@@ -308,6 +343,7 @@ def main():
     parser.add_argument("--per-category-max", type=int)
     parser.add_argument("--min-specified-percent-n", type=int)
     parser.add_argument("--max-unknown-ingredients-ratio", type=float)
+    parser.add_argument("--min-specified-coverage", type=float, help="minimum share of top level ingredients with a specified percent")
     parser.add_argument("--require-fiber", action="store_true", default=None)
     parser.add_argument("--allow-sum-over-100", action="store_true", default=None, help="accept specified percents that sum to more than 100 (water loss)")
     parser.add_argument("--exclude-test-sets", type=lambda s: s.split(","), default=[], help="comma separated test sets whose products are excluded")
@@ -391,6 +427,12 @@ def main():
         has_specified_quantities = options["include_specified_quantities"] and bool(get_specified_quantities(product))
         if not any("percent" in ingredient for ingredient in walk_ingredients(product["ingredients"])) and not has_specified_quantities:
             stats["rejected: no specified percent after parsing"] += 1
+            continue
+        if options["min_specified_coverage"] and specified_coverage(product) < options["min_specified_coverage"]:
+            stats["rejected: not enough specified coverage after parsing"] += 1
+            continue
+        if options["min_specified_coverage"] and len(product["ingredients"]) < 2:
+            stats["rejected: single top level ingredient after parsing"] += 1
             continue
         problems = check_specified_percents(product["ingredients"], allow_sum_over_100=options["allow_sum_over_100"])
         if problems:
