@@ -16,6 +16,8 @@ and the mean paired difference with the first model (the baseline) with its 95% 
 
 A second table gives the mean error per product for each category group (see category_groups.py),
 with the categories of the input products.
+A third table gives the mean error per product for each FoodEx2 L1 group of the EFSA exposure hierarchy
+(see foodex2_groups.py), with a 95% bootstrap confidence interval for the last model.
 
 The output starts with a provenance section (see provenance.py and docs/test-set-versioning.md): versions and content hashes
 of the test sets, and for each run the test set version it used, the estimator version and the model wrapper,
@@ -45,6 +47,7 @@ import sys
 import numpy as np
 
 from category_groups import category_groups, get_category_groups
+from foodex2_groups import get_foodex2_groups
 import impact
 from provenance import provenance_section
 
@@ -297,6 +300,40 @@ def share_section(test_set, models, labels, min_group_products):
         lines.append(f"| {group} | {n} | " + " | ".join(cells) + " |")
     all_means = [model_values[model].mean() for model in models]
     lines.append(f"| all products | {len(codes)} | " + " | ".join(f"{mean:.1f}" for mean in all_means) + " |")
+
+    # FoodEx2 L1 groups (EFSA exposure hierarchy), from the FoodEx2 codes of the categories taxonomy (see foodex2_groups.py)
+    foodex2 = {code: get_foodex2_groups(categories.get(code)) for code in codes}
+    last = models[-1]
+    lines += [
+        "",
+        f"### {test_set}: mean error per product (pp) by FoodEx2 L1 group",
+        "",
+        "FoodEx2 L1 groups of the exposure hierarchy (EFSA), from the most specific categories of the product that have a FoodEx2 code "
+        "in the Open Food Facts categories taxonomy (see foodex2_groups.py). Unweighted means. "
+        f"Groups with fewer than {min_group_products} products are merged in \"smaller groups\". "
+        f"A product can be in several groups. The 95% CI is given for {labels[-1]}.",
+        "",
+        "| FoodEx2 L1 group | Products | " + " | ".join(labels) + f" | {labels[-1]} 95% CI |",
+        "|---|---|" + "---|" * (len(labels) + 1),
+    ]
+    group_indexes = {}
+    for i, code in enumerate(codes):
+        for group in foodex2[code] or ["unclassified (no FoodEx2 code in the categories of the product)"]:
+            group_indexes.setdefault(group, []).append(i)
+    small = sorted({i for group, indexes in group_indexes.items() if len(indexes) < min_group_products and not group.startswith("unclassified") for i in indexes})
+    rows = [(group, indexes) for group, indexes in group_indexes.items() if len(indexes) >= min_group_products and not group.startswith("unclassified")]
+    rows.sort(key=lambda row: -len(row[1]))
+    if small:
+        small_groups = sorted(group for group, indexes in group_indexes.items() if len(indexes) < min_group_products and not group.startswith("unclassified"))
+        rows.append((f"smaller groups ({'; '.join(small_groups)})", small))
+    rows += [(group, indexes) for group, indexes in group_indexes.items() if group.startswith("unclassified")]
+    for group, indexes in rows:
+        means = [model_values[model][indexes].mean() for model in models]
+        best = min(round(mean, 1) for mean in means)
+        cells = [(f"**{mean:.1f}**" if round(mean, 1) == best else f"{mean:.1f}") for mean in means]
+        low, high = bootstrap_ci(model_values[last][indexes])
+        lines.append(f"| {group} | {len(indexes)} | " + " | ".join(cells) + f" | [{low:.1f}, {high:.1f}] |")
+    lines.append(f"| all products | {len(codes)} | " + " | ".join(f"{mean:.1f}" for mean in all_means) + " | |")
 
     lines += [
         "",
