@@ -15,7 +15,8 @@ mean with a 95% bootstrap confidence interval, median, 90th percentile, mean per
 and the mean paired difference with the first model (the baseline) with its 95% bootstrap confidence interval.
 
 A second table gives the mean error per product for each category group (see category_groups.py),
-with the categories of the input products.
+with the categories of the input products, and the mean number of declared percents per product of each group:
+on partial labels, the error per product depends on it, so groups are only comparable on almost complete recipes.
 A third table gives the mean error per product for each FoodEx2 L1 group of the EFSA exposure hierarchy
 (see foodex2_groups.py), with a 95% bootstrap confidence interval for the last model.
 
@@ -277,15 +278,20 @@ def share_section(test_set, models, labels, min_group_products):
         lines.append(f"| {label} | {values.mean():.1f} [{low:.1f}, {high:.1f}] | {np.median(values):.1f} | "
                      f"{np.percentile(values, 90):.1f} | {per_value:.1f} | {difference} |")
 
+    # Number of declared percents of each product: on partial labels, the error per product is a sum over the declared percents,
+    # so it depends on how many percents are declared, and the errors of groups with different numbers of declared percents cannot be compared
+    declared = np.array([errors[models[0]][code][1] for code in codes])
+    comparability_note = ("The error per product is a sum over the declared percents of the product: groups with different numbers of declared percents per product "
+                          "cannot be compared with each other on partial labels (on almost complete recipes, it covers the whole recipe).")
     lines += [
         "",
         f"### {test_set}: mean error per product (pp) by category group",
         "",
         f"Category groups with at least {min_group_products} products. A product can be in several groups. "
-        "Products that lose moisture (biscuits, breads, crisps, dried products...) are mostly not on the recipe share basis and are reported with the specified quantities metrics.",
+        "Products that lose moisture (biscuits, breads, crisps, dried products...) are mostly not on the recipe share basis and are reported with the specified quantities metrics. " + comparability_note,
         "",
-        "| Category group | Products | " + " | ".join(labels) + " |",
-        "|---|---|" + "---|" * len(labels),
+        "| Category group | Products | Declared percents per product | " + " | ".join(labels) + " |",
+        "|---|---|---|" + "---|" * len(labels),
     ]
     group_rows = []
     for group in list(category_groups) + ["other"]:
@@ -293,13 +299,13 @@ def share_section(test_set, models, labels, min_group_products):
         if len(indexes) < min_group_products:
             continue
         means = [model_values[model][indexes].mean() for model in models]
-        group_rows.append((group, len(indexes), means))
-    for group, n, means in sorted(group_rows, key=lambda row: -row[1]):
+        group_rows.append((group, len(indexes), declared[indexes].mean(), means))
+    for group, n, group_declared, means in sorted(group_rows, key=lambda row: -row[1]):
         best = min(round(mean, 1) for mean in means)
         cells = [(f"**{mean:.1f}**" if round(mean, 1) == best else f"{mean:.1f}") for mean in means]
-        lines.append(f"| {group} | {n} | " + " | ".join(cells) + " |")
+        lines.append(f"| {group} | {n} | {group_declared:.1f} | " + " | ".join(cells) + " |")
     all_means = [model_values[model].mean() for model in models]
-    lines.append(f"| all products | {len(codes)} | " + " | ".join(f"{mean:.1f}" for mean in all_means) + " |")
+    lines.append(f"| all products | {len(codes)} | {declared.mean():.1f} | " + " | ".join(f"{mean:.1f}" for mean in all_means) + " |")
 
     # FoodEx2 L1 groups (EFSA exposure hierarchy), from the FoodEx2 codes of the categories taxonomy (see foodex2_groups.py)
     foodex2 = {code: get_foodex2_groups(categories.get(code)) for code in codes}
@@ -311,10 +317,10 @@ def share_section(test_set, models, labels, min_group_products):
         "FoodEx2 L1 groups of the exposure hierarchy (EFSA), from the most specific categories of the product that have a FoodEx2 code "
         "in the Open Food Facts categories taxonomy (see foodex2_groups.py). Unweighted means. "
         f"Groups with fewer than {min_group_products} products are merged in \"smaller groups\". "
-        f"A product can be in several groups. The 95% CI is given for {labels[-1]}.",
+        f"A product can be in several groups. The 95% CI is given for {labels[-1]}. " + comparability_note,
         "",
-        "| FoodEx2 L1 group | Products | " + " | ".join(labels) + f" | {labels[-1]} 95% CI |",
-        "|---|---|" + "---|" * (len(labels) + 1),
+        "| FoodEx2 L1 group | Products | Declared percents per product | " + " | ".join(labels) + f" | {labels[-1]} 95% CI |",
+        "|---|---|---|" + "---|" * (len(labels) + 1),
     ]
     group_indexes = {}
     for i, code in enumerate(codes):
@@ -332,8 +338,8 @@ def share_section(test_set, models, labels, min_group_products):
         best = min(round(mean, 1) for mean in means)
         cells = [(f"**{mean:.1f}**" if round(mean, 1) == best else f"{mean:.1f}") for mean in means]
         low, high = bootstrap_ci(model_values[last][indexes])
-        lines.append(f"| {group} | {len(indexes)} | " + " | ".join(cells) + f" | [{low:.1f}, {high:.1f}] |")
-    lines.append(f"| all products | {len(codes)} | " + " | ".join(f"{mean:.1f}" for mean in all_means) + " | |")
+        lines.append(f"| {group} | {len(indexes)} | {declared[indexes].mean():.1f} | " + " | ".join(cells) + f" | [{low:.1f}, {high:.1f}] |")
+    lines.append(f"| all products | {len(codes)} | {declared.mean():.1f} | " + " | ".join(f"{mean:.1f}" for mean in all_means) + " | |")
 
     lines += [
         "",
