@@ -360,3 +360,9 @@ Run
 ```
 This will generate the `test-sets/results/products_stats.csv` file which has a column for each result set and shows the total percentage variance for each product.
 
+
+# License
+
+The code of this repository is released under the [GNU Affero General Public License v3](LICENSE), like the [Open Food Facts server](https://github.com/openfoodfacts/openfoodfacts-server), except `PEFAP_estimator`, which has its own [MIT licence](PEFAP_estimator/LICENSE).
+
+The test sets and results are available under the Open Database License (ODbL), like the Open Food Facts database, with some exceptions: see [test-sets/LICENSE.md](test-sets/LICENSE.md).
